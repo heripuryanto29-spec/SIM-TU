@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#12383A">
 <title>SIM-TU</title>
 <link id="fav" rel="icon" href="data:,">
+<style id="pgStyle"></style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -158,6 +159,45 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--board)}
   .page-head h2{font-size:22px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:2s!important}}
+
+/* ===== Cetak laporan ===== */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;cursor:pointer;font-weight:600;font-size:14px}
+.chip:hover{background:#F3F6F5}
+.chip.on{background:var(--board);border-color:var(--board);color:#fff}
+label.fl{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;font-size:14px;color:var(--muted)}
+.fl input,.fl select{width:auto;min-width:0}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+.rpt-wrap{overflow-x:auto;background:#DCE5E2;border-radius:10px;padding:16px}
+.rpt{background:#fff;color:#000;min-width:680px;max-width:980px;margin:0 auto;padding:28px 34px;font-family:'Times New Roman',Times,serif;font-size:13px;line-height:1.4;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+.kop{display:flex;align-items:center;gap:16px;border-bottom:3px double #000;padding-bottom:10px;margin-bottom:14px}
+.kop img{width:70px;height:70px;object-fit:contain}
+.kop-sp{width:70px}
+.kop-t{flex:1;text-align:center}
+.kop-t .k1{font-size:20px;font-weight:700;letter-spacing:.5px}
+.kop-t .k2{font-size:12px}
+.rtitle{text-align:center;margin-bottom:12px}
+.rtitle b{font-size:16px;text-decoration:underline}
+.rh{font-weight:700;margin:12px 0 4px}
+.rt-tbl{width:100%;min-width:0;border-collapse:collapse;margin:4px 0 12px}
+.rt-tbl th,.rt-tbl td{border:1px solid #000;padding:4px 6px;font-size:12px;color:#000;background:none;white-space:normal;vertical-align:top}
+.rt-tbl th{text-align:center;font-weight:700;background:#EEE;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rt-tbl td.c{text-align:center}
+.rt-tbl tbody tr:hover{background:none}
+.rt-tbl thead{display:table-header-group}
+.rt-tbl tr{page-break-inside:avoid}
+.sign{display:flex;justify-content:space-between;margin-top:26px;page-break-inside:avoid;font-size:13px}
+.sign>div{width:42%;text-align:center}
+.sign .sp{height:62px}
+@media print{
+  html,body{background:#fff;height:auto}
+  #sidebar,#topbar,#scrim,#bar,#toast,#busy,#modal-root,.no-print{display:none!important}
+  #app{display:block}
+  #main{margin:0}
+  #page{padding:0;max-width:none}
+  .rpt-wrap{overflow:visible;background:none;padding:0;border-radius:0}
+  .rpt{box-shadow:none;min-width:0;max-width:none;padding:0;margin:0}
+}
 </style>
 </head>
 <body>
@@ -277,13 +317,14 @@ const MENU = [
   ['SuratMasuk','Surat Masuk','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'],
   ['SuratKeluar','Surat Keluar','<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'],
   ['Inventaris','Inventaris','<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>'],
+  ['laporan','Cetak Laporan','<path d="M6 9V3h12v6M6 18H4a1 1 0 01-1-1v-6a1 1 0 011-1h16a1 1 0 011 1v6a1 1 0 01-1 1h-2M7 14h10v7H7z"/>'],
   ['pengguna','Pengguna','<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2.4.6 4 2.2 4 5.2"/>'],
   ['pengaturan','Pengaturan','<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']
 ];
 
 /* ================= State & util ================= */
 const EMPTY=()=>({Siswa:[],Guru:[],TahunPelajaran:[],Alumni:[],SuratMasuk:[],SuratKeluar:[],Inventaris:[]});
-let TOKEN=null, USER=null, PAGE='dashboard', DATA=EMPTY(), UI={}, charts={}, lastSync=0, SET={NamaSekolah:'',Logo:''};
+let TOKEN=null, USER=null, PAGE='dashboard', DATA=EMPTY(), UI={}, charts={}, lastSync=0, SET={NamaSekolah:'',Logo:'',Alamat:'',KepalaSekolah:'',NIPKepala:'',Kota:''};
 const LSB='simtu_brand';
 const LOGO_MAX=45000;
 const $=id=>document.getElementById(id);
@@ -380,7 +421,7 @@ async function syncAll(silent){
     if(!modalOpen())refreshView();
   }catch(e){if(!silent)toast(e.message,true)}
 }
-function refreshView(){if(PAGE==='dashboard')renderDashboard();else if(PAGE!=='pengaturan'&&PAGE!=='pengguna')renderModule(PAGE)}
+function refreshView(){if(PAGE==='dashboard')renderDashboard();else if(PAGE==='laporan'){drawFilters();drawReport()}else if(PAGE!=='pengaturan'&&PAGE!=='pengguna')renderModule(PAGE)}
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&TOKEN&&Date.now()-lastSync>120000)syncAll(true);
 });
@@ -406,7 +447,7 @@ function applyBrand(){
   document.title=nm?('SIM-TU - '+nm):'SIM-TU';
   try{localStorage.setItem(LSB,JSON.stringify(SET))}catch(e){}
 }
-function setSettings(s){SET=Object.assign({NamaSekolah:'',Logo:''},s||{});applyBrand()}
+function setSettings(s){SET=Object.assign({NamaSekolah:'',Logo:'',Alamat:'',KepalaSekolah:'',NIPKepala:'',Kota:''},s||{});applyBrand()}
 
 let pendLogo; // undefined = tidak berubah, '' = hapus, data URL = logo baru
 function renderSettings(){
@@ -416,6 +457,11 @@ function renderSettings(){
   <div class="panel" style="max-width:640px">
     <label for="sNama" style="margin-top:0">Nama sekolah</label>
     <input id="sNama" maxlength="100" value="${esc(SET.NamaSekolah)}" placeholder="Nama sekolah Anda">
+    <label for="sAlamat">Alamat sekolah (untuk kop laporan)</label>
+    <input id="sAlamat" maxlength="200" value="${esc(SET.Alamat)}" placeholder="Jalan, kelurahan, kecamatan, kota">
+    <div class="grid2"><div><label for="sKepala">Nama kepala sekolah</label><input id="sKepala" maxlength="100" value="${esc(SET.KepalaSekolah)}"></div><div><label for="sNip">NIP kepala sekolah</label><input id="sNip" maxlength="30" value="${esc(SET.NIPKepala)}"></div></div>
+    <label for="sKota">Kota (tempat tanda tangan laporan)</label>
+    <input id="sKota" maxlength="60" value="${esc(SET.Kota)}">
     <label>Logo sekolah</label>
     <div class="logo-row">
       <div class="logo-prev" id="lprev"></div>
@@ -468,7 +514,7 @@ async function saveSettings(){
   const b=$('sSave');b.disabled=true;b.textContent='Menyimpan...';$('serr').textContent='';
   try{
     const logo=pendLogo===undefined?SET.Logo:pendLogo;
-    const r=await run('saveSettings',TOKEN,{NamaSekolah:$('sNama').value.trim(),Logo:logo});
+    const r=await run('saveSettings',TOKEN,{NamaSekolah:$('sNama').value.trim(),Logo:logo,Alamat:$('sAlamat').value.trim(),KepalaSekolah:$('sKepala').value.trim(),NIPKepala:$('sNip').value.trim(),Kota:$('sKota').value.trim()});
     setSettings(r.settings);persist();pendLogo=undefined;drawLogoPrev();toast('Pengaturan tersimpan.');
   }catch(e){$('serr').textContent=e.message}
   finally{b.disabled=false;b.textContent='Simpan'}
@@ -507,6 +553,114 @@ async function delUser(id){
   if(await work(run('deleteUser',TOKEN,id),'Pengguna dihapus.'))renderUsers();
 }
 
+/* ================= Cetak laporan ================= */
+const BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const RPT={
+  siswa:{label:'Keadaan Siswa',land:false},
+  guru:{label:'Keadaan Guru',land:true},
+  inventaris:{label:'Keadaan Inventaris',land:true},
+  suratmasuk:{label:'Surat Masuk',land:true},
+  suratkeluar:{label:'Surat Keluar',land:true}
+};
+let RS={type:'siswa',kelas:'',status:'',kategori:'',kondisi:'',dari:'',sampai:'',land:false};
+const natCmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+const tglM=s=>/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));
+function tglIndo(s){const m=tglM(s);return m?`${+m[3]} ${BLN[+m[2]-1]} ${m[1]}`:String(s||'')}
+function tglPendek(s){const m=tglM(s);return m?`${m[3]}-${m[2]}-${m[1]}`:String(s||'')}
+function hariIni(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function uniq(arr,k){return [...new Set(arr.map(x=>x[k]).filter(Boolean))].sort(natCmp)}
+
+function renderLaporan(){
+  const chips=Object.keys(RPT).map(k=>`<button class="chip ${RS.type===k?'on':''}" onclick="setRpt('${k}')">${RPT[k].label}</button>`).join('');
+  $('page').innerHTML=`
+  <div class="page-head no-print"><div><h2>Cetak Laporan</h2><p>Pilih jenis laporan dan filter, lalu cetak atau simpan sebagai PDF lewat dialog cetak.</p></div><button class="btn primary" onclick="printRpt()">Cetak / Simpan PDF</button></div>
+  <div class="chips no-print">${chips}</div>
+  <div class="toolbar no-print" id="rfilters"></div>
+  ${SET.NamaSekolah&&SET.KepalaSekolah?'':'<p class="hint no-print" style="margin:0 0 12px">Lengkapi nama sekolah, alamat, kepala sekolah, dan kota di menu Pengaturan agar kop dan tanda tangan laporan terisi.</p>'}
+  <div class="rpt-wrap"><div class="rpt" id="rpt"></div></div>`;
+  drawFilters();drawReport();
+}
+function setRpt(k){RS.type=k;RS.land=RPT[k].land;renderLaporan()}
+function selHtml(label,key,opts,all){
+  return `<label class="fl"><span>${label}</span><select onchange="RS.${key}=this.value;drawReport()"><option value="">${all}</option>${opts.map(o=>`<option ${RS[key]===o?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+}
+function drawFilters(){
+  const t=RS.type;let h='';
+  if(t==='siswa')h=selHtml('Kelas','kelas',uniq(DATA.Siswa,'Kelas'),'Semua kelas');
+  else if(t==='guru')h=selHtml('Status','status',['Aktif','Nonaktif'],'Semua');
+  else if(t==='inventaris')h=selHtml('Kategori','kategori',uniq(DATA.Inventaris,'Kategori'),'Semua kategori')+selHtml('Kondisi','kondisi',['Baik','Rusak Ringan','Rusak Berat'],'Semua kondisi');
+  else h=`<label class="fl"><span>Dari tanggal</span><input type="date" value="${esc(RS.dari)}" onchange="RS.dari=this.value;drawReport()"></label><label class="fl"><span>Sampai tanggal</span><input type="date" value="${esc(RS.sampai)}" onchange="RS.sampai=this.value;drawReport()"></label>`;
+  h+=`<label class="fl"><span>Kertas</span><select onchange="RS.land=this.value==='l';drawReport()"><option value="p" ${RS.land?'':'selected'}>A4 Potret</option><option value="l" ${RS.land?'selected':''}>A4 Lanskap</option></select></label>`;
+  $('rfilters').innerHTML=h;
+}
+function kop(){
+  return `<div class="kop">${SET.Logo?`<img src="${esc(SET.Logo)}" alt="">`:''}<div class="kop-t"><div class="k1">${esc((SET.NamaSekolah||'NAMA SEKOLAH').toUpperCase())}</div>${SET.Alamat?`<div class="k2">${esc(SET.Alamat)}</div>`:''}</div>${SET.Logo?'<div class="kop-sp"></div>':''}</div>`;
+}
+function sign(){
+  const kota=SET.Kota?esc(SET.Kota)+', ':'';
+  return `<div class="sign"><div>Mengetahui,<br>Kepala Sekolah<div class="sp"></div><b><u>${esc(SET.KepalaSekolah||'..............................')}</u></b>${SET.NIPKepala?`<br>NIP. ${esc(SET.NIPKepala)}`:''}</div><div>${kota}${esc(tglIndo(hariIni()))}<br>Petugas Tata Usaha<div class="sp"></div><b><u>${esc(USER?USER.nama:'')}</u></b></div></div>`;
+}
+function tbl(head,rows,foot){
+  const body=rows.length?rows.map(r=>`<tr>${r.map(c=>`<td${typeof c==='number'?' class="c"':''}>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${head.length}" class="c">Tidak ada data</td></tr>`;
+  const ft=foot?`<tfoot><tr>${foot.map((c,i)=>`<td${i?' class="c"':''}><b>${esc(c)}</b></td>`).join('')}</tr></tfoot>`:'';
+  return `<table class="rt-tbl"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${ft}</table>`;
+}
+const sumCol=(rows,i)=>rows.reduce((a,r)=>a+r[i],0);
+
+function rptSiswa(){
+  const S=DATA.Siswa.filter(x=>!RS.kelas||x.Kelas===RS.kelas).sort((a,b)=>natCmp(a.Kelas,b.Kelas)||String(a.Nama).localeCompare(b.Nama));
+  const m={};S.forEach(x=>{const k=x.Kelas||'-';const o=m[k]=m[k]||{L:0,P:0,T:0};if(x.JK==='L'||x.JK==='P')o[x.JK]++;o.T++});
+  const rows=Object.keys(m).sort(natCmp).map(k=>[k,m[k].L,m[k].P,m[k].T]);
+  return{title:'LAPORAN KEADAAN SISWA',sub:RS.kelas?'Kelas '+RS.kelas:'Seluruh kelas',body:
+    '<div class="rh">A. Rekapitulasi per Kelas</div>'+tbl(['Kelas','Laki-laki','Perempuan','Jumlah'],rows,['Jumlah',sumCol(rows,1),sumCol(rows,2),sumCol(rows,3)])
+    +'<div class="rh">B. Daftar Siswa</div>'+tbl(['No','NIS','NISN','Nama','L/P','Kelas','Tempat, Tgl. Lahir'],S.map((x,i)=>[i+1,x.NIS,x.NISN,x.Nama,x.JK,x.Kelas,(x.TempatLahir?x.TempatLahir+', ':'')+tglPendek(x.TglLahir)]))};
+}
+function rptGuru(){
+  const G=DATA.Guru.filter(x=>!RS.status||x.Status===RS.status).sort((a,b)=>String(a.Nama).localeCompare(b.Nama));
+  const c=f=>G.filter(f).length;
+  const rows=[['Jumlah guru',G.length],['Laki-laki',c(x=>x.JK==='L')],['Perempuan',c(x=>x.JK==='P')],['Status aktif',c(x=>x.Status==='Aktif')],['Status nonaktif',c(x=>x.Status==='Nonaktif')]];
+  return{title:'LAPORAN KEADAAN GURU',sub:RS.status?'Status '+RS.status:'Seluruh guru',body:
+    '<div class="rh">A. Rekapitulasi</div>'+tbl(['Keterangan','Jumlah'],rows)
+    +'<div class="rh">B. Daftar Guru</div>'+tbl(['No','NIP','Nama','L/P','Mata Pelajaran','Jabatan','No. HP','Status'],G.map((x,i)=>[i+1,x.NIP,x.Nama,x.JK,x.Mapel,x.Jabatan,x.NoHP,x.Status]))};
+}
+function rptInventaris(){
+  const I=DATA.Inventaris.filter(x=>(!RS.kategori||x.Kategori===RS.kategori)&&(!RS.kondisi||x.Kondisi===RS.kondisi))
+    .sort((a,b)=>String(a.Kategori).localeCompare(b.Kategori)||String(a.NamaBarang).localeCompare(b.NamaBarang));
+  const u=x=>parseInt(x.Jumlah,10)||0;
+  const group=(keys,get)=>keys.map(k=>{const g=I.filter(x=>get(x)===k);return[k||'(Tanpa kategori)',g.length,g.reduce((a,x)=>a+u(x),0)]});
+  const byK=group(['Baik','Rusak Ringan','Rusak Berat'],x=>x.Kondisi);
+  const byC=group([...new Set(I.map(x=>x.Kategori||''))].sort(natCmp),x=>x.Kategori||'');
+  const tot=r=>['Jumlah',sumCol(r,1),sumCol(r,2)];
+  const sub=[RS.kategori&&'Kategori '+RS.kategori,RS.kondisi&&'Kondisi '+RS.kondisi].filter(Boolean).join(', ')||'Seluruh barang';
+  return{title:'LAPORAN KEADAAN INVENTARIS',sub,body:
+    '<div class="rh">A. Rekapitulasi menurut Kondisi</div>'+tbl(['Kondisi','Jenis Barang','Jumlah Unit'],byK,tot(byK))
+    +'<div class="rh">B. Rekapitulasi menurut Kategori</div>'+tbl(['Kategori','Jenis Barang','Jumlah Unit'],byC,tot(byC))
+    +'<div class="rh">C. Daftar Barang</div>'+tbl(['No','Kode','Nama Barang','Kategori','Jumlah','Kondisi','Lokasi','Tahun'],I.map((x,i)=>[i+1,x.KodeBarang,x.NamaBarang,x.Kategori,u(x),x.Kondisi,x.Lokasi,x.TahunPerolehan]))};
+}
+function rptSurat(){
+  const masuk=RS.type==='suratmasuk';
+  const L=(masuk?DATA.SuratMasuk:DATA.SuratKeluar).filter(x=>(!RS.dari||x.TglSurat>=RS.dari)&&(!RS.sampai||x.TglSurat<=RS.sampai))
+    .sort((a,b)=>String(a.TglSurat).localeCompare(b.TglSurat)||natCmp(a.NoAgenda,b.NoAgenda));
+  const m={};L.forEach(x=>{const k=String(x.TglSurat).slice(0,7)||'-';m[k]=(m[k]||0)+1});
+  const rows=Object.keys(m).sort().map(k=>{const p=k.split('-');return[p.length===2?BLN[+p[1]-1]+' '+p[0]:'Tanpa tanggal',m[k]]});
+  const sub=RS.dari||RS.sampai?`Periode: ${RS.dari?tglIndo(RS.dari):'awal'} s.d. ${RS.sampai?tglIndo(RS.sampai):'sekarang'}`:'Seluruh periode';
+  const list=masuk
+    ?tbl(['No','No. Agenda','No. Surat','Tgl. Surat','Tgl. Terima','Pengirim','Perihal','Disposisi'],L.map((x,i)=>[i+1,x.NoAgenda,x.NoSurat,tglPendek(x.TglSurat),tglPendek(x.TglTerima),x.Pengirim,x.Perihal,x.Disposisi]))
+    :tbl(['No','No. Agenda','No. Surat','Tgl. Surat','Tujuan','Perihal','Keterangan'],L.map((x,i)=>[i+1,x.NoAgenda,x.NoSurat,tglPendek(x.TglSurat),x.Tujuan,x.Perihal,x.Keterangan]));
+  return{title:masuk?'LAPORAN SURAT MASUK':'LAPORAN SURAT KELUAR',sub,body:
+    '<div class="rh">A. Rekapitulasi per Bulan</div>'+tbl(['Bulan','Jumlah Surat'],rows,['Jumlah',L.length])
+    +'<div class="rh">B. Daftar Surat</div>'+list};
+}
+function drawReport(){
+  $('pgStyle').textContent=`@page{size:A4 ${RS.land?'landscape':'portrait'};margin:14mm}`;
+  const out={siswa:rptSiswa,guru:rptGuru,inventaris:rptInventaris,suratmasuk:rptSurat,suratkeluar:rptSurat}[RS.type]();
+  const ta=DATA.TahunPelajaran.find(t=>t.Aktif==='Aktif');
+  $('rpt').innerHTML=kop()+`<div class="rtitle"><b>${esc(out.title)}</b><div>${esc(out.sub)}</div>${ta?`<div>Tahun Pelajaran ${esc(ta.Tahun)} ${esc(ta.Semester)}</div>`:''}</div>`+out.body+sign();
+}
+function printRpt(){
+  try{window.print()}catch(e){toast('Dialog cetak tidak dapat dibuka. Tekan Ctrl+P.',true)}
+}
+
 /* ================= Navigasi (instan, tanpa menunggu server) ================= */
 function go(p){
   PAGE=p;toggleMenu(false);
@@ -515,6 +669,7 @@ function go(p){
   if(p==='dashboard')return renderDashboard();
   if(p==='pengaturan')return renderSettings();
   if(p==='pengguna')return renderUsers();
+  if(p==='laporan')return renderLaporan();
   if(!UI[p])UI[p]={q:'',f:'',page:1,sel:new Set()};
   renderModule(p);
 }
