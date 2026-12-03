@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#12383A">
 <title>SIM-TU</title>
+<link id="fav" rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -80,7 +81,7 @@ nav a.active{background:var(--chalk);color:#2B2100;font-weight:700}
 .page-head p{margin:2px 0 0;color:var(--muted)}
 
 /* Dashboard */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:16px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
 .stat .n{font-size:34px;font-weight:700;line-height:1.1;letter-spacing:-1px}
 .stat .l{color:var(--muted);font-size:14px}
@@ -125,10 +126,26 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--board)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--board);color:#fff;padding:11px 18px;border-radius:8px;z-index:90;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #toast.bad{background:var(--danger)}
 
+/* Logo & pengaturan */
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:44px;height:44px;flex:none;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+.brand .bt{min-width:0}
+.brand .bt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.login-logo{display:block;width:96px;height:96px;object-fit:contain;background:#fff;border-radius:16px;padding:8px;margin-bottom:26px}
+.login-school{font-size:20px;font-weight:600;color:#E8F0EE;margin-bottom:14px}
+.login-school:empty{display:none}
+.dash-title{display:flex;align-items:center;gap:14px}
+.dash-logo{width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;flex:none}
+.logo-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.logo-prev{width:112px;height:112px;border:1px dashed #B7C6C2;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:8px}
+.logo-prev img{max-width:100%;max-height:100%;object-fit:contain}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+.panel .btn.primary{margin-top:8px}
 @media(max-width:900px){
   #login{grid-template-columns:1fr}
   .login-side{padding:32px 24px;justify-content:flex-start}
   .login-side h1{font-size:44px}
+  .login-logo{width:72px;height:72px;margin-bottom:18px}
   #sidebar{transform:translateX(-100%)}
   body.menu-open #sidebar{transform:none}
   body.menu-open #scrim{display:block}
@@ -149,8 +166,10 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--board)}
 <!-- LOGIN -->
 <div id="login" class="hidden">
   <div class="login-side">
+    <img id="loginLogo" class="login-logo hidden" alt="Logo sekolah">
     <h1>SIM-TU</h1>
-    <p>Sistem Informasi Manajemen Tata Usaha. Kelola data siswa, guru, tahun pelajaran, dan alumni dalam satu Aplikasi.</p>
+    <div id="loginSchool" class="login-school"></div>
+    <p>Sistem Informasi Manajemen Tata Usaha. Kelola data siswa, guru, alumni, surat, dan inventaris sekolah dalam satu tempat.</p>
   </div>
   <div class="login-main">
     <form class="login-card" onsubmit="doLogin(event)">
@@ -169,7 +188,7 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--board)}
 <!-- APP -->
 <div id="app" class="hidden">
   <aside id="sidebar">
-    <div class="brand"><b>SIM-TU</b><span>SMP NEGERI 2 PULUNG</span></div>
+    <div class="brand"><img id="sbLogo" class="hidden" alt="Logo sekolah"><div class="bt"><b>SIM-TU</b><span id="sbSub">Tata Usaha Sekolah</span></div></div>
     <nav id="nav"></nav>
     <div class="side-foot">
       <div class="who"><span id="uname"></span><small id="urole"></small></div>
@@ -187,12 +206,15 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--board)}
 <div id="toast" class="hidden"></div>
 <div id="modal-root"></div>
 <input type="file" id="filePick" accept=".xlsx,.xls,.csv" class="hidden">
+<input type="file" id="logoPick" accept="image/png,image/jpeg,image/webp" class="hidden">
 
 <script>
 /* ============================================================
    PENGATURAN: tempel URL Web app Apps Script (berakhiran /exec)
    ============================================================ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbw2UtagvQjte7g7yFxpRLOOP7tU-4nJZp5o6KH9Src95-youEmdC99PPeJDT7wTt1c/exec';
+const API_URL = 'PASTE_URL_WEB_APP_APPS_SCRIPT_DI_SINI'; // hanya dipakai jika frontend dihosting di Vercel
+// Jika halaman ini dibuka dari Web app Apps Script, panggilan server lewat google.script.run (API_URL diabaikan).
+const IN_GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
 
 const CHART_URL = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
 const XLSX_URL  = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -226,6 +248,24 @@ const CFG = {
     cols:[['NIS','NIS'],['Nama','Nama'],['JK','L/P'],['Kelas','Kelas terakhir'],['TahunLulus','Tahun lulus'],['TglLulus','Tgl. lulus']],
     exportCols:['NIS','NISN','Nama','JK','Kelas','TempatLahir','TglLahir','Alamat','NamaOrtu','TahunLulus','TglLulus'],
     filter:'TahunLulus', readonly:true
+  },
+  SuratMasuk: {
+    title:'Surat Masuk', desc:'Catat surat yang diterima. Nomor agenda dibuat otomatis setiap tahun.', rev:true,
+    cols:[['NoAgenda','No. agenda'],['NoSurat','No. surat'],['TglSurat','Tgl. surat'],['TglTerima','Tgl. terima'],['Pengirim','Pengirim'],['Perihal','Perihal']],
+    fields:[['NoSurat','Nomor surat','text',1],['TglSurat','Tanggal surat','date',1],['TglTerima','Tanggal diterima','date',1],['Pengirim','Pengirim','text',1],['Perihal','Perihal','text',1],['Disposisi','Disposisi (diteruskan kepada)','text'],['Keterangan','Keterangan','textarea']],
+    exportCols:['NoAgenda','NoSurat','TglSurat','TglTerima','Pengirim','Perihal','Disposisi','Keterangan']
+  },
+  SuratKeluar: {
+    title:'Surat Keluar', desc:'Catat surat yang dikirim. Nomor agenda dibuat otomatis setiap tahun.', rev:true,
+    cols:[['NoAgenda','No. agenda'],['NoSurat','No. surat'],['TglSurat','Tgl. surat'],['Tujuan','Tujuan'],['Perihal','Perihal']],
+    fields:[['NoSurat','Nomor surat','text',1],['TglSurat','Tanggal surat','date',1],['Tujuan','Tujuan','text',1],['Perihal','Perihal','text',1],['Keterangan','Keterangan','textarea']],
+    exportCols:['NoAgenda','NoSurat','TglSurat','Tujuan','Perihal','Keterangan']
+  },
+  Inventaris: {
+    title:'Inventaris', desc:'Data barang milik sekolah beserta kondisi dan lokasinya.',
+    cols:[['KodeBarang','Kode'],['NamaBarang','Nama barang'],['Kategori','Kategori'],['Jumlah','Jumlah'],['Kondisi','Kondisi'],['Lokasi','Lokasi'],['TahunPerolehan','Tahun']],
+    fields:[['KodeBarang','Kode barang','text',1],['NamaBarang','Nama barang','text',1],['Kategori','Kategori','text'],['Jumlah','Jumlah','number',1],['Kondisi','Kondisi','select',1,['Baik','Rusak Ringan','Rusak Berat']],['Lokasi','Lokasi','text'],['TahunPerolehan','Tahun perolehan','number']],
+    filter:'Kategori', filterLabel:'kategori'
   }
 };
 const MENU = [
@@ -233,16 +273,23 @@ const MENU = [
   ['Siswa','Data Siswa','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'],
   ['Guru','Data Guru','<path d="M3 7l9-4 9 4-9 4zM7 10v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5"/>'],
   ['TahunPelajaran','Tahun Pelajaran','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'],
-  ['Alumni','Alumni','<path d="M12 3l2.7 5.5 6 .9-4.4 4.2 1 6L12 16.8l-5.3 2.8 1-6L3.3 9.4l6-.9z"/>']
+  ['Alumni','Alumni','<path d="M12 3l2.7 5.5 6 .9-4.4 4.2 1 6L12 16.8l-5.3 2.8 1-6L3.3 9.4l6-.9z"/>'],
+  ['SuratMasuk','Surat Masuk','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'],
+  ['SuratKeluar','Surat Keluar','<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'],
+  ['Inventaris','Inventaris','<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>'],
+  ['pengguna','Pengguna','<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2.4.6 4 2.2 4 5.2"/>'],
+  ['pengaturan','Pengaturan','<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']
 ];
 
 /* ================= State & util ================= */
-const EMPTY=()=>({Siswa:[],Guru:[],TahunPelajaran:[],Alumni:[]});
-let TOKEN=null, USER=null, PAGE='dashboard', DATA=EMPTY(), UI={}, charts={}, lastSync=0;
+const EMPTY=()=>({Siswa:[],Guru:[],TahunPelajaran:[],Alumni:[],SuratMasuk:[],SuratKeluar:[],Inventaris:[]});
+let TOKEN=null, USER=null, PAGE='dashboard', DATA=EMPTY(), UI={}, charts={}, lastSync=0, SET={NamaSekolah:'',Logo:''};
+const LSB='simtu_brand';
+const LOGO_MAX=45000;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function persist(){try{localStorage.setItem(LS,JSON.stringify({token:TOKEN,user:USER,data:DATA}))}catch(e){}}
+function persist(){try{localStorage.setItem(LS,JSON.stringify({token:TOKEN,user:USER,data:DATA,settings:SET}))}catch(e){}}
 function readCache(){try{return JSON.parse(localStorage.getItem(LS))}catch(e){return null}}
 function clearCache(){try{localStorage.removeItem(LS)}catch(e){}}
 
@@ -250,11 +297,12 @@ function clearCache(){try{localStorage.removeItem(LS)}catch(e){}}
 let pending=0;
 function bar(on){pending+=on?1:-1;$('bar').classList.toggle('on',pending>0)}
 async function run(fn,...args){
-  if(API_URL.indexOf('PASTE_')===0)throw new Error('API_URL di index.html belum diisi.');
+  if(!IN_GAS&&API_URL.indexOf('PASTE_')===0)throw new Error('API_URL di index.html belum diisi.');
   bar(true);
   try{
-    const res=await fetch(API_URL,{method:'POST',body:JSON.stringify({fn,args})});
-    const j=await res.json();
+    const j=IN_GAS
+      ?await new Promise((ok,bad)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>bad(new Error((e&&e.message)||'Kesalahan server.'))).api({fn,args}))
+      :await (await fetch(API_URL,{method:'POST',body:JSON.stringify({fn,args})})).json();
     if(!j.ok){
       if(String(j.error).indexOf('SESI_HABIS')>-1){toLogin('Sesi berakhir. Silakan masuk lagi.');throw new Error('Sesi berakhir.')}
       throw new Error(j.error);
@@ -306,7 +354,7 @@ async function doLogin(e){
   try{
     const r=await run('login',$('lu').value,$('lp').value);
     if(!r.ok){$('lerr').textContent=r.message;return}
-    TOKEN=r.token;USER=r.user;DATA=r.data;lastSync=Date.now();persist();enterApp();
+    TOKEN=r.token;USER=r.user;DATA=r.data;setSettings(r.settings);lastSync=Date.now();persist();enterApp();
   }catch(err){$('lerr').textContent=err.message}
   finally{b.disabled=false;b.textContent='Masuk'}
 }
@@ -318,7 +366,7 @@ async function doLogout(){
 function enterApp(){
   $('login').classList.add('hidden');$('app').classList.remove('hidden');
   $('uname').textContent=USER.nama;$('urole').textContent=USER.role==='admin'?'Administrator':USER.role;
-  $('nav').innerHTML=MENU.map(m=>`<a data-p="${m[0]}" onclick="go('${m[0]}')"><svg viewBox="0 0 24 24">${m[2]}</svg>${m[1]}</a>`).join('');
+  $('nav').innerHTML=MENU.filter(m=>!['pengaturan','pengguna'].includes(m[0])||USER.role==='admin').map(m=>`<a data-p="${m[0]}" onclick="go('${m[0]}')"><svg viewBox="0 0 24 24">${m[2]}</svg>${m[1]}</a>`).join('');
   go('dashboard');
   // muat pustaka berat di latar belakang supaya siap saat dibutuhkan
   loadScript(CHART_URL).catch(()=>{});
@@ -328,22 +376,136 @@ function enterApp(){
 async function syncAll(silent){
   try{
     const r=await run('bootstrap',TOKEN);
-    USER=r.user;DATA=r.data;lastSync=Date.now();persist();
+    USER=r.user;DATA=r.data;setSettings(r.settings);lastSync=Date.now();persist();
     if(!modalOpen())refreshView();
   }catch(e){if(!silent)toast(e.message,true)}
 }
-function refreshView(){PAGE==='dashboard'?renderDashboard():renderModule(PAGE)}
+function refreshView(){if(PAGE==='dashboard')renderDashboard();else if(PAGE!=='pengaturan'&&PAGE!=='pengguna')renderModule(PAGE)}
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&TOKEN&&Date.now()-lastSync>120000)syncAll(true);
 });
 (function init(){
+  try{const b=JSON.parse(localStorage.getItem(LSB));if(b)SET=Object.assign(SET,b)}catch(e){}
+  applyBrand();
   const c=readCache();
   if(c&&c.token&&c.user){
-    TOKEN=c.token;USER=c.user;DATA=Object.assign(EMPTY(),c.data||{});
+    TOKEN=c.token;USER=c.user;DATA=Object.assign(EMPTY(),c.data||{});if(c.settings)SET=Object.assign(SET,c.settings);applyBrand();
     enterApp();       // tampil langsung dari cache
     syncAll(true);    // lalu segarkan di belakang
-  }else toLogin('');
+  }else{toLogin('');run('publicInfo').then(setSettings).catch(()=>{})}
 })();
+
+/* ================= Identitas sekolah (nama & logo) ================= */
+function applyBrand(){
+  const lg=SET.Logo||'', nm=SET.NamaSekolah||'';
+  const ll=$('loginLogo'),sl=$('sbLogo');
+  if(lg){ll.src=lg;sl.src=lg;$('fav').href=lg}
+  ll.classList.toggle('hidden',!lg);sl.classList.toggle('hidden',!lg);
+  $('loginSchool').textContent=nm;
+  $('sbSub').textContent=nm||'Tata Usaha Sekolah';$('sbSub').title=nm;
+  document.title=nm?('SIM-TU - '+nm):'SIM-TU';
+  try{localStorage.setItem(LSB,JSON.stringify(SET))}catch(e){}
+}
+function setSettings(s){SET=Object.assign({NamaSekolah:'',Logo:''},s||{});applyBrand()}
+
+let pendLogo; // undefined = tidak berubah, '' = hapus, data URL = logo baru
+function renderSettings(){
+  pendLogo=undefined;
+  $('page').innerHTML=`
+  <div class="page-head"><div><h2>Pengaturan</h2><p>Identitas sekolah yang tampil di halaman login dan dashboard.</p></div></div>
+  <div class="panel" style="max-width:640px">
+    <label for="sNama" style="margin-top:0">Nama sekolah</label>
+    <input id="sNama" maxlength="100" value="${esc(SET.NamaSekolah)}" placeholder="Nama sekolah Anda">
+    <label>Logo sekolah</label>
+    <div class="logo-row">
+      <div class="logo-prev" id="lprev"></div>
+      <div>
+        <button class="btn" onclick="$('logoPick').click()">Pilih gambar</button>
+        <button class="btn danger" id="lDel" onclick="removeLogo()">Hapus logo</button>
+        <p class="hint">PNG, JPG, atau WebP. Gambar diperkecil otomatis. PNG berlatar transparan paling bagus hasilnya.</p>
+      </div>
+    </div>
+    <div class="err" id="serr"></div>
+    <button class="btn primary" id="sSave" onclick="saveSettings()">Simpan</button>
+  </div>`;
+  drawLogoPrev();
+}
+function drawLogoPrev(){
+  const src=pendLogo!==undefined?pendLogo:SET.Logo;
+  $('lprev').innerHTML=src?`<img src="${esc(src)}" alt="Pratinjau logo">`:'Belum ada logo';
+  $('lDel').disabled=!src;
+}
+function removeLogo(){pendLogo='';drawLogoPrev()}
+function shrinkImage(file){
+  return new Promise((res,rej)=>{
+    if(!/^image\/(png|jpeg|webp)$/.test(file.type))return rej(new Error('Format harus PNG, JPG, atau WebP.'));
+    if(file.size>8*1024*1024)return rej(new Error('Ukuran file maksimal 8 MB.'));
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      let max=256;
+      for(let t=0;t<6;t++){ // perkecil bertahap sampai muat di satu sel Sheets
+        const sc=Math.min(1,max/Math.max(img.width,img.height));
+        const w=Math.max(1,Math.round(img.width*sc)),h=Math.max(1,Math.round(img.height*sc));
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(img,0,0,w,h);
+        const out=cv.toDataURL('image/webp',0.85); // browser tanpa WebP otomatis memakai PNG
+        if(out.length<=LOGO_MAX)return res(out);
+        max=Math.round(max*0.75);
+      }
+      rej(new Error('Gambar terlalu rumit. Gunakan logo yang lebih sederhana.'));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Gambar tidak dapat dibaca.'))};
+    img.src=url;
+  });
+}
+$('logoPick').onchange=async function(){
+  const f=this.files[0];this.value='';if(!f)return;
+  $('serr').textContent='';
+  try{pendLogo=await shrinkImage(f);drawLogoPrev()}catch(e){$('serr').textContent=e.message}
+};
+async function saveSettings(){
+  const b=$('sSave');b.disabled=true;b.textContent='Menyimpan...';$('serr').textContent='';
+  try{
+    const logo=pendLogo===undefined?SET.Logo:pendLogo;
+    const r=await run('saveSettings',TOKEN,{NamaSekolah:$('sNama').value.trim(),Logo:logo});
+    setSettings(r.settings);persist();pendLogo=undefined;drawLogoPrev();toast('Pengaturan tersimpan.');
+  }catch(e){$('serr').textContent=e.message}
+  finally{b.disabled=false;b.textContent='Simpan'}
+}
+
+/* ================= Pengguna (khusus admin) ================= */
+let USERS=[];
+async function renderUsers(){
+  $('page').innerHTML=`
+  <div class="page-head"><div><h2>Pengguna</h2><p>Administrator mengelola semua menu. Operator tidak melihat menu Pengguna dan Pengaturan.</p></div><button class="btn primary" onclick="openUser()">+ Tambah</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th></th></tr></thead><tbody id="ub"><tr><td colspan="4" class="empty">Memuat...</td></tr></tbody></table></div>`;
+  try{USERS=await run('listUsers',TOKEN)}catch(e){return toast(e.message,true)}
+  if(PAGE!=='pengguna')return;
+  $('ub').innerHTML=USERS.map(u=>`<tr><td>${esc(u.Username)}</td><td>${esc(u.Nama)}</td><td><span class="badge ${u.Role==='admin'?'on':''}">${u.Role==='admin'?'Administrator':'Operator'}</span></td><td class="act"><button class="btn sm" onclick="openUser('${u.ID}')">Edit</button><button class="btn sm danger" onclick="delUser('${u.ID}')">Hapus</button></td></tr>`).join('');
+}
+function openUser(id){
+  const u=id?(USERS.find(x=>x.ID===id)||{}):{};
+  $('modal-root').innerHTML=`<div class="modal-bg"><div class="modal" style="max-width:440px"><header>${id?'Edit':'Tambah'} pengguna</header><div class="body">
+    <label for="uUser">Username *</label><input id="uUser" value="${esc(u.Username)}" autocomplete="off">
+    <label for="uNama">Nama lengkap *</label><input id="uNama" value="${esc(u.Nama)}">
+    <label for="uRole">Peran</label><select id="uRole"><option value="operator" ${u.Role!=='admin'?'selected':''}>Operator</option><option value="admin" ${u.Role==='admin'?'selected':''}>Administrator</option></select>
+    <label for="uPass">${id?'Password baru (kosongkan jika tidak diubah)':'Password * (minimal 6 karakter)'}</label><input id="uPass" type="password" autocomplete="new-password">
+    <div class="err" id="uerr"></div></div>
+    <footer><button class="btn" onclick="closeModal()">Batal</button><button class="btn primary" id="usave" onclick="saveUser('${id||''}')">Simpan</button></footer></div></div>`;
+}
+async function saveUser(id){
+  const b=$('usave');b.disabled=true;b.textContent='Menyimpan...';
+  try{
+    await run('saveUser',TOKEN,{ID:id,Username:$('uUser').value,Nama:$('uNama').value,Role:$('uRole').value,Password:$('uPass').value});
+    closeModal();toast('Pengguna tersimpan.');renderUsers();
+  }catch(e){$('uerr').textContent=e.message;b.disabled=false;b.textContent='Simpan'}
+}
+async function delUser(id){
+  const u=USERS.find(x=>x.ID===id)||{};
+  if(!await ask(`Hapus pengguna "${u.Username}"?`,'Hapus'))return;
+  if(await work(run('deleteUser',TOKEN,id),'Pengguna dihapus.'))renderUsers();
+}
 
 /* ================= Navigasi (instan, tanpa menunggu server) ================= */
 function go(p){
@@ -351,6 +513,8 @@ function go(p){
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.p===p));
   window.scrollTo(0,0);
   if(p==='dashboard')return renderDashboard();
+  if(p==='pengaturan')return renderSettings();
+  if(p==='pengguna')return renderUsers();
   if(!UI[p])UI[p]={q:'',f:'',page:1,sel:new Set()};
   renderModule(p);
 }
@@ -361,17 +525,21 @@ async function renderDashboard(){
   const S=DATA.Siswa,G=DATA.Guru,A=DATA.Alumni;
   const ta=DATA.TahunPelajaran.find(t=>t.Aktif==='Aktif');
   $('page').innerHTML=`
-  <div class="page-head"><div><h2>Dashboard</h2><p>Ringkasan data sekolah saat ini.</p></div></div>
+  <div class="page-head"><div class="dash-title">${SET.Logo?`<img class="dash-logo" src="${esc(SET.Logo)}" alt="Logo sekolah">`:''}<div><h2>Dashboard</h2><p>${SET.NamaSekolah?esc(SET.NamaSekolah):'Ringkasan data sekolah saat ini.'}</p></div></div></div>
   <div class="stats">
     <div class="stat"><div class="n">${S.length}</div><div class="l">Siswa aktif</div></div>
     <div class="stat"><div class="n">${G.length}</div><div class="l">Guru</div></div>
     <div class="stat"><div class="n">${A.length}</div><div class="l">Alumni</div></div>
+    <div class="stat"><div class="n">${DATA.SuratMasuk.length}</div><div class="l">Surat masuk</div></div>
+    <div class="stat"><div class="n">${DATA.SuratKeluar.length}</div><div class="l">Surat keluar</div></div>
+    <div class="stat"><div class="n">${DATA.Inventaris.length}</div><div class="l">Jenis barang</div></div>
     <div class="stat hl"><div class="l">Tahun pelajaran aktif</div><div class="n">${ta?esc(ta.Tahun+' '+ta.Semester):'-'}</div></div>
   </div>
   <div class="charts">
     <div class="panel"><h3>Jumlah siswa per kelas</h3><div class="chart-box"><canvas id="c1"></canvas></div></div>
     <div class="panel"><h3>Komposisi jenis kelamin</h3><div class="chart-box"><canvas id="c2"></canvas></div></div>
     <div class="panel span2"><h3>Jumlah alumni per tahun lulus</h3><div class="chart-box"><canvas id="c3"></canvas></div></div>
+    <div class="panel span2"><h3>Surat masuk dan keluar per bulan (${new Date().getFullYear()})</h3><div class="chart-box"><canvas id="c4"></canvas></div></div>
   </div>`;
   try{await loadScript(CHART_URL)}catch(e){return toast(e.message,true)}
   if(PAGE!=='dashboard'||!$('c1'))return;
@@ -384,11 +552,15 @@ async function renderDashboard(){
   const jk={L:'Laki-laki',P:'Perempuan'};
   charts.c2=new Chart($('c2'),{type:'doughnut',data:{labels:Object.keys(pj).map(k=>jk[k]||k),datasets:[{data:Object.values(pj),backgroundColor:[G1,Y,'#9DB5B1'],borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},plugins:{legend:{position:'bottom'}}}});
   charts.c3=new Chart($('c3'),{type:'bar',data:{labels:thn,datasets:[{data:thn.map(k=>pa[k]),backgroundColor:Y,borderRadius:4}]},options:base});
+  const yr=String(new Date().getFullYear());
+  const perBulan=arr=>{const a=Array(12).fill(0);arr.forEach(s=>{if(String(s.TglSurat).slice(0,4)===yr){const m=parseInt(String(s.TglSurat).slice(5,7),10);if(m>=1&&m<=12)a[m-1]++}});return a};
+  charts.c4=new Chart($('c4'),{type:'bar',data:{labels:['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],datasets:[{label:'Surat masuk',data:perBulan(DATA.SuratMasuk),backgroundColor:G1,borderRadius:4},{label:'Surat keluar',data:perBulan(DATA.SuratKeluar),backgroundColor:Y,borderRadius:4}]},options:Object.assign({},base,{plugins:{legend:{position:'bottom'}}})});
 }
 
 /* ================= Modul tabel ================= */
 function filtered(name){
   const u=UI[name],c=CFG[name];let r=DATA[name]||[];
+  if(c.rev)r=r.slice().reverse();
   if(u.f&&c.filter)r=r.filter(x=>x[c.filter]===u.f);
   if(u.q){const q=u.q.toLowerCase();r=r.filter(x=>c.cols.some(([k])=>String(x[k]).toLowerCase().indexOf(q)>-1))}
   return r;
@@ -405,7 +577,7 @@ function renderModule(name){
   <div class="page-head"><div><h2>${c.title}</h2><p>${c.desc}</p></div></div>
   <div class="toolbar">
     <input class="search" id="q" type="search" placeholder="Cari ${c.title.toLowerCase()}" value="${esc(u.q)}">
-    ${c.filter?`<select id="fl"><option value="">Semua ${c.filter==='Kelas'?'kelas':'tahun lulus'}</option>${opts.map(o=>`<option ${o===u.f?'selected':''}>${esc(o)}</option>`).join('')}</select>`:''}
+    ${c.filter?`<select id="fl"><option value="">Semua ${c.filterLabel||(c.filter==='Kelas'?'kelas':'tahun lulus')}</option>${opts.map(o=>`<option ${o===u.f?'selected':''}>${esc(o)}</option>`).join('')}</select>`:''}
   </div>
   <div class="toolbar">${btns}</div>
   <div class="table-wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
@@ -434,6 +606,7 @@ function drawRows(name){
 }
 function cellHtml(name,k,v){
   if(name==='TahunPelajaran'&&k==='Aktif')return v==='Aktif'?'<span class="badge on">Aktif</span>':'<span class="badge">Tidak aktif</span>';
+  if(k==='Kondisi')return `<span class="badge ${v==='Baik'?'on':''}">${esc(v)}</span>`;
   if(k==='Status')return `<span class="badge ${v==='Aktif'?'on':''}">${esc(v)}</span>`;
   return esc(v);
 }
@@ -453,7 +626,7 @@ function openForm(name,id){
   $('modal-root').innerHTML=`<div class="modal-bg"><div class="modal"><header>${id?'Edit':'Tambah'} ${c.title.toLowerCase()}</header><div class="body"><div class="grid2">${f}</div><div class="err" id="ferr"></div></div><footer><button class="btn" onclick="closeModal()">Batal</button><button class="btn primary" id="fsave" onclick="saveForm('${name}','${id||''}')">Simpan</button></footer></div></div>`;
 }
 async function saveForm(name,id){
-  const c=CFG[name],o={ID:id};
+  const c=CFG[name],o=Object.assign({},id?(DATA[name].find(x=>x.ID===id)||{}):{},{ID:id});
   for(const [k,l,t,req] of c.fields){
     o[k]=$('f_'+k).value.trim();
     if(req&&!o[k]){$('ferr').textContent=l+' wajib diisi.';return}
@@ -463,6 +636,7 @@ async function saveForm(name,id){
     const r=await run('saveData',TOKEN,name,o);
     const list=DATA[name],i=list.findIndex(x=>x.ID===r.id);
     const rec=Object.assign({},i>-1?list[i]:{},o,{ID:r.id});
+    if(r.NoAgenda)rec.NoAgenda=r.NoAgenda;
     if(i>-1)list[i]=rec;else list.push(rec);
     if(name==='TahunPelajaran'&&rec.Aktif==='Aktif')list.forEach(x=>{if(x.ID!==rec.ID&&x.Aktif==='Aktif')x.Aktif='Tidak'});
     persist();closeModal();toast('Data tersimpan.');renderModule(name);
@@ -470,7 +644,7 @@ async function saveForm(name,id){
 }
 async function delOne(name,id){
   const r=DATA[name].find(x=>x.ID===id)||{};
-  if(!await ask(`Hapus "${r.Nama||r.Tahun||'data ini'}"? Data yang dihapus tidak bisa dikembalikan.`,'Hapus'))return;
+  if(!await ask(`Hapus "${r.Nama||r.NamaBarang||r.Perihal||r.Tahun||'data ini'}"? Data yang dihapus tidak bisa dikembalikan.`,'Hapus'))return;
   if(await work(run('deleteData',TOKEN,name,[id]),'Data dihapus.')){
     DATA[name]=DATA[name].filter(x=>x.ID!==id);UI[name].sel.delete(id);persist();renderModule(name);
   }
