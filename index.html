@@ -209,7 +209,7 @@ label.fl{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;font-s
     <img id="loginLogo" class="login-logo hidden" alt="Logo sekolah">
     <h1>SIM-TU</h1>
     <div id="loginSchool" class="login-school"></div>
-    <p>Sistem Informasi Manajemen Tata Usaha. Kelola data siswa, guru, alumni, surat, dan inventaris sekolah dalam satu tempat. @Spendapul 2026</p>
+    <p>Sistem Informasi Manajemen Tata Usaha. Kelola data siswa, guru, alumni, surat, dan inventaris sekolah dalam satu tempat.</p>
   </div>
   <div class="login-main">
     <form class="login-card" onsubmit="doLogin(event)">
@@ -306,6 +306,12 @@ const CFG = {
     cols:[['KodeBarang','Kode'],['NamaBarang','Nama barang'],['Kategori','Kategori'],['Jumlah','Jumlah'],['Kondisi','Kondisi'],['Lokasi','Lokasi'],['TahunPerolehan','Tahun']],
     fields:[['KodeBarang','Kode barang','text',1],['NamaBarang','Nama barang','text',1],['Kategori','Kategori','text'],['Jumlah','Jumlah','number',1],['Kondisi','Kondisi','select',1,['Baik','Rusak Ringan','Rusak Berat']],['Lokasi','Lokasi','text'],['TahunPerolehan','Tahun perolehan','number']],
     filter:'Kategori', filterLabel:'kategori'
+  },
+  Arsip: {
+    title:'Arsip', desc:'Arsip dokumen kepegawaian dan sekolah. Nomor arsip dibuat otomatis; file PDF, JPG, atau PNG disimpan aman di Google Drive.', rev:true,
+    cols:[['NoArsip','No. arsip'],['NamaDokumen','Nama dokumen'],['Kategori','Kategori'],['Tanggal','Tanggal'],['NamaFile','File']],
+    exportCols:['NoArsip','NamaDokumen','Kategori','Keterangan','NamaFile','Tanggal'],
+    filter:'Kategori', filterLabel:'kategori'
   }
 };
 const MENU = [
@@ -317,13 +323,14 @@ const MENU = [
   ['SuratMasuk','Surat Masuk','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'],
   ['SuratKeluar','Surat Keluar','<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'],
   ['Inventaris','Inventaris','<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>'],
+  ['Arsip','Arsip','<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'],
   ['laporan','Cetak Laporan','<path d="M6 9V3h12v6M6 18H4a1 1 0 01-1-1v-6a1 1 0 011-1h16a1 1 0 011 1v6a1 1 0 01-1 1h-2M7 14h10v7H7z"/>'],
   ['pengguna','Pengguna','<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2.4.6 4 2.2 4 5.2"/>'],
   ['pengaturan','Pengaturan','<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']
 ];
 
 /* ================= State & util ================= */
-const EMPTY=()=>({Siswa:[],Guru:[],TahunPelajaran:[],Alumni:[],SuratMasuk:[],SuratKeluar:[],Inventaris:[]});
+const EMPTY=()=>({Siswa:[],Guru:[],TahunPelajaran:[],Alumni:[],SuratMasuk:[],SuratKeluar:[],Inventaris:[],Arsip:[]});
 let TOKEN=null, USER=null, PAGE='dashboard', DATA=EMPTY(), UI={}, charts={}, lastSync=0, SET={NamaSekolah:'',Logo:'',Alamat:'',KepalaSekolah:'',NIPKepala:'',Kota:''};
 const LSB='simtu_brand';
 const LOGO_MAX=45000;
@@ -661,6 +668,71 @@ function printRpt(){
   try{window.print()}catch(e){toast('Dialog cetak tidak dapat dibuka. Tekan Ctrl+P.',true)}
 }
 
+/* ================= Arsip dokumen ================= */
+const KAT_ARSIP=['SK Pensiun','SK Kenaikan Pangkat','KGB (Kenaikan Gaji Berkala)','Cuti','SK CPNS/PNS','SK Mutasi','Ijazah','Sertifikat','Lainnya'];
+const ARS_MAX=5*1024*1024;
+let arsFile=null, arsReading=false, arsUrl=null;
+
+function openArsip(id){
+  arsFile=null;arsReading=false;
+  const r=id?(DATA.Arsip.find(x=>x.ID===id)||{}):{};
+  const kats=[...new Set(KAT_ARSIP.concat(DATA.Arsip.map(x=>x.Kategori).filter(Boolean)))];
+  $('modal-root').innerHTML=`<div class="modal-bg"><div class="modal"><header>${id?'Edit':'Tambah'} arsip</header><div class="body">
+    <label for="aNo">Nomor arsip</label><input id="aNo" value="${esc(r.NoArsip||'')}" placeholder="Dibuat otomatis saat disimpan" disabled>
+    <label for="aNama">Nama dokumen *</label><input id="aNama" maxlength="200" value="${esc(r.NamaDokumen)}" placeholder="Contoh: SK Pensiun Bapak/Ibu ...">
+    <label for="aKat">Kategori dokumen *</label><input id="aKat" list="katList" maxlength="80" value="${esc(r.Kategori)}" placeholder="Pilih atau ketik kategori baru" autocomplete="off">
+    <datalist id="katList">${kats.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+    <label for="aKet">Keterangan</label><textarea id="aKet" rows="2" maxlength="500">${esc(r.Keterangan)}</textarea>
+    <label for="aFile">File dokumen ${id?'':'*'}</label>
+    <input id="aFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onchange="pickArsip(this)">
+    <p class="hint" id="afn">${id&&r.NamaFile?'File saat ini: '+esc(r.NamaFile)+'. Pilih file baru hanya jika ingin menggantinya.':'Format PDF, JPG, atau PNG. Maksimal 5 MB.'}</p>
+    <div class="err" id="aerr"></div></div>
+    <footer><button class="btn" onclick="closeModal()">Batal</button><button class="btn primary" id="asave" onclick="saveArsipForm('${id||''}')">Simpan</button></footer></div></div>`;
+}
+function pickArsip(inp){
+  const f=inp.files[0];$('aerr').textContent='';arsFile=null;if(!f)return;
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  const mime={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'}[ext];
+  if(!mime||(f.type&&['application/pdf','image/jpeg','image/png'].indexOf(f.type)<0)){inp.value='';return $('aerr').textContent='Format file harus PDF, JPG, atau PNG.'}
+  if(f.size>ARS_MAX){inp.value='';return $('aerr').textContent='Ukuran file maksimal 5 MB.'}
+  arsReading=true;
+  const fr=new FileReader();
+  fr.onload=()=>{arsFile={name:f.name,mime,data:String(fr.result).split(',')[1]};arsReading=false;$('afn').textContent='Dipilih: '+f.name+' ('+Math.max(1,Math.round(f.size/1024))+' KB)'};
+  fr.onerror=()=>{arsReading=false;$('aerr').textContent='File tidak dapat dibaca.'};
+  fr.readAsDataURL(f);
+}
+async function saveArsipForm(id){
+  const nama=$('aNama').value.trim(),kat=$('aKat').value.trim();
+  if(!nama)return $('aerr').textContent='Nama dokumen wajib diisi.';
+  if(!kat)return $('aerr').textContent='Kategori dokumen wajib diisi.';
+  if(arsReading)return $('aerr').textContent='File masih dibaca, coba lagi sebentar.';
+  if(!id&&!arsFile)return $('aerr').textContent='Pilih file dokumen (PDF, JPG, atau PNG).';
+  const b=$('asave');b.disabled=true;b.textContent=arsFile?'Mengunggah...':'Menyimpan...';$('aerr').textContent='';
+  try{
+    const r=await run('saveArsip',TOKEN,{ID:id,NamaDokumen:nama,Kategori:kat,Keterangan:$('aKet').value.trim(),file:arsFile?{mime:arsFile.mime,data:arsFile.data}:null});
+    const list=DATA.Arsip,i=list.findIndex(x=>x.ID===r.record.ID);
+    if(i>-1)list[i]=r.record;else list.push(r.record);
+    persist();closeModal();toast('Arsip tersimpan dengan nomor '+r.record.NoArsip+'.');renderModule('Arsip');
+  }catch(e){$('aerr').textContent=e.message;b.disabled=false;b.textContent='Simpan'}
+}
+async function viewArsip(id){
+  const r=DATA.Arsip.find(x=>x.ID===id);if(!r)return;
+  $('modal-root').innerHTML=`<div class="modal-bg"><div class="modal" style="max-width:760px"><header>${esc(r.NamaDokumen)}</header><div class="body" id="avbody"><div class="empty">Memuat dokumen...</div></div><footer><button class="btn" onclick="closeArsipView()">Tutup</button></footer></div></div>`;
+  try{
+    const f=await run('fileArsip',TOKEN,id);
+    if(!$('avbody'))return; // jendela sudah ditutup
+    const bin=atob(f.data),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    arsUrl=URL.createObjectURL(new Blob([u8],{type:f.mime}));
+    const img=f.mime==='image/jpeg'||f.mime==='image/png';
+    const prev=img?`<img src="${arsUrl}" alt="${esc(r.NamaDokumen)}" style="max-width:100%;display:block;margin:0 auto 14px;border:1px solid var(--line)">`
+      :(IN_GAS?'<div class="empty">Pratinjau PDF tidak tersedia di mode ini. Gunakan tombol Unduh.</div>'
+        :`<iframe src="${arsUrl}" title="${esc(r.NamaDokumen)}" style="width:100%;height:60vh;border:1px solid var(--line);margin-bottom:14px"></iframe>`);
+    $('avbody').innerHTML=`<p style="margin:12px 0"><b>${esc(r.NoArsip)}</b> &middot; ${esc(r.Kategori)}${r.Keterangan?'<br><span style="color:var(--muted)">'+esc(r.Keterangan)+'</span>':''}</p>${prev}<a class="btn primary" href="${arsUrl}" download="${esc(f.name)}" style="display:inline-block;text-decoration:none">Unduh ${esc(f.name)}</a>`;
+  }catch(e){closeArsipView();toast(e.message,true)}
+}
+function closeArsipView(){if(arsUrl){URL.revokeObjectURL(arsUrl);arsUrl=null}closeModal()}
+
 /* ================= Navigasi (instan, tanpa menunggu server) ================= */
 function go(p){
   PAGE=p;toggleMenu(false);
@@ -688,6 +760,7 @@ async function renderDashboard(){
     <div class="stat"><div class="n">${DATA.SuratMasuk.length}</div><div class="l">Surat masuk</div></div>
     <div class="stat"><div class="n">${DATA.SuratKeluar.length}</div><div class="l">Surat keluar</div></div>
     <div class="stat"><div class="n">${DATA.Inventaris.length}</div><div class="l">Jenis barang</div></div>
+    <div class="stat"><div class="n">${DATA.Arsip.length}</div><div class="l">Arsip dokumen</div></div>
     <div class="stat hl"><div class="l">Tahun pelajaran aktif</div><div class="n">${ta?esc(ta.Tahun+' '+ta.Semester):'-'}</div></div>
   </div>
   <div class="charts">
@@ -753,13 +826,14 @@ function drawRows(name){
     $('tb').innerHTML=`<tr><td colspan="${c.cols.length+4}" class="empty">${(DATA[name]||[]).length?'Tidak ada data yang cocok dengan pencarian.':(c.readonly?'Belum ada alumni. Luluskan siswa dari menu Data Siswa.':'Belum ada data. Klik Tambah'+(c.imp?' atau Import Excel':'')+' untuk mulai.')}</td></tr>`;
   }else{
     $('tb').innerHTML=view.map((r,i)=>'<tr>'+(c.select?`<td><input type="checkbox" ${u.sel.has(r.ID)?'checked':''} onchange="selOne('${name}','${r.ID}',this.checked)" aria-label="Pilih ${esc(r.Nama)}"></td>`:'')
-      +`<td>${(u.page-1)*PS+i+1}</td>`+c.cols.map(([k])=>`<td>${cellHtml(name,k,r[k])}</td>`).join('')
+      +`<td>${(u.page-1)*PS+i+1}</td>`+c.cols.map(([k])=>`<td>${cellHtml(name,k,r[k],r)}</td>`).join('')
       +(c.readonly?'':`<td class="act">${name==='TahunPelajaran'&&r.Aktif!=='Aktif'?`<button class="btn sm" onclick="activateTA('${r.ID}')">Aktifkan</button>`:''}${name==='Siswa'?`<button class="btn sm" onclick="gradOne('${r.ID}')">Luluskan</button>`:''}<button class="btn sm" onclick="openForm('${name}','${r.ID}')">Edit</button><button class="btn sm danger" onclick="delOne('${name}','${r.ID}')">Hapus</button></td>`)+'</tr>').join('');
   }
   $('pg').innerHTML=`<span>${rows.length} data${u.sel.size?` &middot; ${u.sel.size} dipilih`:''}</span><span><button class="btn sm" ${u.page<=1?'disabled':''} onclick="UI['${name}'].page--;drawRows('${name}')">Sebelumnya</button> Halaman ${u.page} dari ${pages} <button class="btn sm" ${u.page>=pages?'disabled':''} onclick="UI['${name}'].page++;drawRows('${name}')">Berikutnya</button></span>`;
   if($('gSel'))$('gSel').textContent=u.sel.size?`Luluskan terpilih (${u.sel.size})`:'Luluskan terpilih';
 }
-function cellHtml(name,k,v){
+function cellHtml(name,k,v,r){
+  if(name==='Arsip'&&k==='NamaFile')return v?`<button class="btn sm" onclick="viewArsip('${r.ID}')">Lihat</button> <span class="badge">${esc((String(v).split('.').pop()||'').toUpperCase())}</span>`:'-';
   if(name==='TahunPelajaran'&&k==='Aktif')return v==='Aktif'?'<span class="badge on">Aktif</span>':'<span class="badge">Tidak aktif</span>';
   if(k==='Kondisi')return `<span class="badge ${v==='Baik'?'on':''}">${esc(v)}</span>`;
   if(k==='Status')return `<span class="badge ${v==='Aktif'?'on':''}">${esc(v)}</span>`;
@@ -770,6 +844,7 @@ function selPage(n,on){const u=UI[n];filtered(n).slice((u.page-1)*PS,u.page*PS).
 
 /* ================= Form tambah / edit ================= */
 function openForm(name,id){
+  if(name==='Arsip')return openArsip(id);
   const c=CFG[name],rec=id?(DATA[name].find(x=>x.ID===id)||{}):{};
   const f=c.fields.map(([k,l,t,req,o])=>{
     let inp;
@@ -799,7 +874,7 @@ async function saveForm(name,id){
 }
 async function delOne(name,id){
   const r=DATA[name].find(x=>x.ID===id)||{};
-  if(!await ask(`Hapus "${r.Nama||r.NamaBarang||r.Perihal||r.Tahun||'data ini'}"? Data yang dihapus tidak bisa dikembalikan.`,'Hapus'))return;
+  if(!await ask(`Hapus "${r.Nama||r.NamaBarang||r.NamaDokumen||r.Perihal||r.Tahun||'data ini'}"? Data yang dihapus tidak bisa dikembalikan.`,'Hapus'))return;
   if(await work(run('deleteData',TOKEN,name,[id]),'Data dihapus.')){
     DATA[name]=DATA[name].filter(x=>x.ID!==id);UI[name].sel.delete(id);persist();renderModule(name);
   }
